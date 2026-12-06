@@ -65,7 +65,8 @@ Larger models such as `llama3.1:8b` usually compress better than a 3B model, at 
 
 ```text
 AI site tab
-  content.js        finds the chat box, shows ⚡ Optimize and the result modal
+  content.js        shows ⚡ Optimize and the result modal
+  sites/*.js        one adapter per site: find the chat box, read and write its text
         │ message
   background.js     service worker
         │
@@ -85,6 +86,11 @@ Prompt-Token-Optimizer/
 │   │   ├── ollama.js
 │   │   ├── validate.js
 │   │   └── router.js
+│   ├── sites/
+│   │   ├── base.js
+│   │   ├── chatgpt.js
+│   │   ├── claude.js
+│   │   └── gemini.js
 │   ├── background.js
 │   ├── content.js
 │   ├── content.css
@@ -92,25 +98,30 @@ Prompt-Token-Optimizer/
 │   ├── manifest.json
 │   └── icon16.png / icon32.png / icon48.png / icon128.png
 ├── tests/
+│   ├── adapters.browser.test.js
 │   ├── rules.test.js
 │   └── router.test.js
 └── README.md
 ```
+
+## Adding another site
+
+Create `extension/sites/<name>.js` that calls `PTOSites.register({ id, hosts, composerSelectors, sendSelectors })`, then add the file and the site's URL pattern to `extension/manifest.json`. Selectors are tried in order; the first one that finds a visible editor wins.
 
 ## Tests
 
 Requires Node.js 18 or later. No dependencies.
 
 ```powershell
-node --test tests/rules.test.js tests/router.test.js
+node --test tests/rules.test.js tests/router.test.js tests/adapters.browser.test.js
 ```
 
-The Ollama tests use a fake server, so they run without Ollama installed.
+The Ollama tests use a fake server, so they run without Ollama installed. The adapter tests run in headless Chrome and are skipped if Chrome is not found (set `CHROME_PATH` to point at it).
 
 ## Limitations
 
 - Token counts are estimates, not exact tokenizer output.
-- "Use optimized prompt" may not work on Claude and Gemini yet; **Copy optimized** always works.
+- Chat sites change their page layout from time to time. If **Use optimized prompt** cannot insert the text, the extension copies it to the clipboard so you can paste it with Ctrl+V.
 - The rule-based engine cannot shorten prompts that are wordy without containing recognizable filler; use Ollama mode for those.
 
 ## Privacy
