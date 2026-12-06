@@ -141,3 +141,19 @@ footer {
 .check span {
   color: #0f172a;
 }
+.link {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link:hover {
+  background: #f1f5f9;
+}

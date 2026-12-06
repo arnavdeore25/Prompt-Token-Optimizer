@@ -1,5 +1,3 @@
-const DEFAULTS = { engine: "rules", ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "qwen2.5:3b", interceptEnabled: true, interceptMinTokens: 100 };
-
 const $ = (id) => document.getElementById(id);
 
 function setStatus(color, text, detail) {
@@ -35,62 +33,53 @@ function refreshStatus() {
   });
 }
 
-async function loadSettings() {
-  const { settings } = await chrome.storage.local.get("settings");
-  return { ...DEFAULTS, ...(settings || {}) };
-}
-
-async function saveSettings(patch) {
-  const settings = { ...(await loadSettings()), ...patch };
-  await chrome.storage.local.set({ settings });
-  return settings;
+async function showStats() {
+  const s = await PTOSettings.readStats();
+  const r = PTOSettings.averageReduction(s);
+  $("saved").textContent = s.saved.toLocaleString();
+  $("prompts").textContent = s.prompts.toLocaleString();
+  $("reduction").textContent = r.toFixed(1) + "%";
+  $("bar").style.width = Math.min(100, r) + "%";
 }
 
 (async () => {
-  const settings = await loadSettings();
+  const settings = await PTOSettings.load();
 
   $("engine").value = settings.engine;
   $("ollamaModel").value = settings.ollamaModel;
   $("modelRow").hidden = settings.engine !== "ollama";
-  $("interceptEnabled").checked = settings.interceptEnabled !== false;
+  $("interceptEnabled").checked = settings.interceptEnabled;
   $("interceptMinTokens").value = settings.interceptMinTokens;
-  $("interceptMinTokens").disabled = settings.interceptEnabled === false;
+  $("interceptMinTokens").disabled = !settings.interceptEnabled;
 
   $("engine").addEventListener("change", async (e) => {
-    const engine = e.target.value;
-    $("modelRow").hidden = engine !== "ollama";
-    await saveSettings({ engine });
+    $("modelRow").hidden = e.target.value !== "ollama";
+    await PTOSettings.save({ engine: e.target.value });
     refreshStatus();
   });
 
   $("ollamaModel").addEventListener("change", async (e) => {
-    const ollamaModel = e.target.value.trim() || DEFAULTS.ollamaModel;
-    e.target.value = ollamaModel;
-    await saveSettings({ ollamaModel });
+    const saved = await PTOSettings.save({ ollamaModel: e.target.value });
+    e.target.value = saved.ollamaModel;
     refreshStatus();
   });
 
   $("interceptEnabled").addEventListener("change", async (e) => {
     $("interceptMinTokens").disabled = !e.target.checked;
-    await saveSettings({ interceptEnabled: e.target.checked });
+    await PTOSettings.save({ interceptEnabled: e.target.checked });
   });
 
   $("interceptMinTokens").addEventListener("change", async (e) => {
-    const n = Math.max(1, Math.round(Number(e.target.value)) || DEFAULTS.interceptMinTokens);
-    e.target.value = n;
-    await saveSettings({ interceptMinTokens: n });
+    const saved = await PTOSettings.save({ interceptMinTokens: e.target.value });
+    e.target.value = saved.interceptMinTokens;
+  });
+
+  $("openSettings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.stats) showStats();
   });
 
   refreshStatus();
+  showStats();
 })();
-
-chrome.storage.local.get(["stats"], ({ stats: s }) => {
-  s = s || { prompts: 0, saved: 0, original: 0, optimized: 0 };
-  $("saved").textContent = s.saved.toLocaleString();
-  $("prompts").textContent = s.prompts.toLocaleString();
-  const r = s.original
-    ? Math.max(0, ((s.original - s.optimized) / s.original) * 100)
-    : 0;
-  $("reduction").textContent = r.toFixed(1) + "%";
-  $("bar").style.width = Math.min(100, r) + "%";
-});
