@@ -1,4 +1,5 @@
 importScripts(
+  "settings.js",
   "engine/rules.js",
   "engine/validate.js",
   "engine/ollama.js",
@@ -8,8 +9,8 @@ importScripts(
 const doFetch = (...args) => fetch(...args);
 
 async function loadSettings() {
-  const { settings } = await chrome.storage.local.get("settings");
-  return { ...PTORouter.DEFAULTS, ...(settings || {}) };
+  // Router-only defaults first, then everything the user has chosen.
+  return { ...PTORouter.DEFAULTS, ...(await PTOSettings.load()) };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -25,6 +26,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // Popup: is the chosen engine ready?
   if (message?.type === "ENGINE_STATUS") {
     loadSettings()
       .then(async (settings) => {
@@ -38,6 +40,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         });
         return { engine: "ollama", model: settings.ollamaModel, ...status };
       })
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((error) => sendResponse({ ok: false, error: error?.message }));
+    return true;
+  }
+
+  // Settings page: test the values currently typed in the form (not yet saved).
+  if (message?.type === "CHECK_OLLAMA") {
+    const url = String(message.url || "").trim();
+    const model = String(message.model || "").trim();
+    const check = PTOSettings.validate({ ollamaUrl: url, ollamaModel: model });
+
+    if (!check.ok) {
+      sendResponse({ ok: false, error: Object.values(check.errors)[0] });
+      return;
+    }
+
+    PTOOllama.checkStatus({
+      baseUrl: url.replace(/\/+$/, ""),
+      model,
+      fetch: doFetch,
+    })
       .then((data) => sendResponse({ ok: true, data }))
       .catch((error) => sendResponse({ ok: false, error: error?.message }));
     return true;
