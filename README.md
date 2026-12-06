@@ -27,10 +27,19 @@ Both engines are conservative. A result is only used when it is shorter **and** 
 
 ## Use it
 
-1. Open a supported site and type or paste a prompt.
-2. Click the floating **⚡ Optimize** button.
-3. Review the original and optimized text with token counts.
-4. Click **Copy optimized** or **Use optimized prompt**.
+### Automatic: when you send
+
+1. Type or paste a prompt and press **Enter** (or click the send button).
+2. If the prompt is longer than **100 tokens**, the send is held back and a window asks: **Optimize**, **Send original** or **Edit**.
+3. **Optimize** shows the shorter prompt with removed words crossed out in red, plus the token savings.
+4. Choose **Send shorter prompt**, **Send original**, or **Edit** (or press Esc) to go back and keep typing.
+
+Shorter prompts are never interrupted. You can turn this off, or change the 100-token limit, in the extension popup under **Before sending**. If anything goes wrong, your prompt is still sent as written.
+
+### Manual: the ⚡ button
+
+1. Click the floating **⚡ Optimize** button next to the chat box at any time.
+2. Review the original and optimized text, then click **Copy optimized** or **Use optimized prompt**.
 
 The popup shows engine status and your total token savings (stored in `chrome.storage.local`).
 
@@ -66,6 +75,7 @@ Larger models such as `llama3.1:8b` usually compress better than a 3B model, at 
 ```text
 AI site tab
   content.js        shows ⚡ Optimize and the result modal
+  gate.js           holds back long sends and asks before sending
   sites/*.js        one adapter per site: find the chat box, read and write its text
         │ message
   background.js     service worker
@@ -82,6 +92,7 @@ AI site tab
 Prompt-Token-Optimizer/
 ├── extension/
 │   ├── engine/
+│   │   ├── diff.js
 │   │   ├── rules.js
 │   │   ├── ollama.js
 │   │   ├── validate.js
@@ -93,12 +104,14 @@ Prompt-Token-Optimizer/
 │   │   └── gemini.js
 │   ├── background.js
 │   ├── content.js
+│   ├── gate.js
 │   ├── content.css
 │   ├── popup.html / popup.js / popup.css
 │   ├── manifest.json
 │   └── icon16.png / icon32.png / icon48.png / icon128.png
 ├── tests/
 │   ├── adapters.browser.test.js
+│   ├── diff.test.js
 │   ├── rules.test.js
 │   └── router.test.js
 └── README.md
@@ -113,7 +126,7 @@ Create `extension/sites/<name>.js` that calls `PTOSites.register({ id, hosts, co
 Requires Node.js 18 or later. No dependencies.
 
 ```powershell
-node --test tests/rules.test.js tests/router.test.js tests/adapters.browser.test.js
+node --test tests/rules.test.js tests/router.test.js tests/diff.test.js tests/adapters.browser.test.js
 ```
 
 The Ollama tests use a fake server, so they run without Ollama installed. The adapter tests run in headless Chrome and are skipped if Chrome is not found (set `CHROME_PATH` to point at it).
