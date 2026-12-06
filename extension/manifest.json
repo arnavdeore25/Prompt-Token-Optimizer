@@ -29,6 +29,10 @@
         "https://gemini.google.com/*"
       ],
       "js": [
+        "sites/base.js",
+        "sites/chatgpt.js",
+        "sites/claude.js",
+        "sites/gemini.js",
         "content.js"
       ],
       "css": [
