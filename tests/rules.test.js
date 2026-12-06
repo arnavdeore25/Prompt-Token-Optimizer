@@ -199,3 +199,18 @@ for (const sample of CORPUS) {
     assert.equal(verify(sample.text, r.optimized).passed, true);
   });
 }
+
+test("thank-you sentences are removed in the middle of a prompt too", () => {
+  const r = optimize(
+    "Explain how DNS works in simple words. Thanks in advance! Keep it under 100 words and give one example."
+  );
+  assert.equal(
+    r.optimized,
+    "Explain how DNS works in simple words. Keep it under 100 words and give one example."
+  );
+});
+
+test("'Thanks,' used as part of a longer sentence is kept", () => {
+  const text = "Thanks, that worked. Now explain the second error message from my last paste in detail please.";
+  assert.ok(optimize(text).optimized.startsWith("Thanks, that worked."));
+});

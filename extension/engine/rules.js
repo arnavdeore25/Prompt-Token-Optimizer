@@ -175,6 +175,10 @@
     "i"
   );
 
+  // A sentence that is only a thank-you ("Thanks in advance!", "Thank you.").
+  const THANKS_SENTENCE_RE =
+    /(^|[.!?][ \t]+|\n[ \t]*)(?:thanks|thank you)(?: (?:so much|a lot|very much|in advance|again))*[.!][ \t]*/gi;
+
   // ----------------------------------------------------------------
   // Individual passes. Each returns the new text and a count of edits.
   // ----------------------------------------------------------------
@@ -225,6 +229,12 @@
     out = out.replace(midRe, () => {
       count++;
       return "";
+    });
+
+    // "Thanks in advance!" style sentences anywhere in the text.
+    out = out.replace(THANKS_SENTENCE_RE, (m, prefix) => {
+      count++;
+      return prefix + CAP_MARK;
     });
 
     // Closing pleasantries.
