@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prompt Token Optimizer - Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon48.png" alt="" width="40" height="40" />
+        <div>
+          <h1>Prompt Token Optimizer</h1>
+          <p>Settings</p>
+        </div>
+      </header>
+
+      <form id="form" novalidate>
+        <section class="card">
+          <h2>Engine</h2>
+          <p class="help">How prompts are shortened.</p>
+
+          <label class="radio">
+            <input type="radio" name="engine" value="rules" />
+            <span>
+              <b>Rule-based</b> (default)
+              <small>Instant, works offline, no setup. Removes greetings, filler and repeated sentences.</small>
+            </span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="engine" value="ollama" />
+            <span>
+              <b>Local model via Ollama</b>
+              <small>Better on wordy prompts but slower (about 5 to 30 seconds). Needs Ollama installed.</small>
+            </span>
+          </label>
+        </section>
+
+        <section class="card" id="ollamaCard">
+          <h2>Ollama</h2>
+          <p class="help">Only used when the engine above is set to Ollama.</p>
+
+          <label class="field">
+            <span>Ollama address</span>
+            <input id="ollamaUrl" type="text" spellcheck="false" autocomplete="off" />
+            <em class="error" id="ollamaUrl-error" role="alert"></em>
+          </label>
+
+          <label class="field">
+            <span>Model</span>
+            <input id="ollamaModel" type="text" list="models" spellcheck="false" autocomplete="off" />
+            <datalist id="models"></datalist>
+            <em class="error" id="ollamaModel-error" role="alert"></em>
+          </label>
+
+          <div class="row">
+            <button type="button" id="test" class="secondary">Test connection</button>
+            <span id="testResult" class="result" role="status"></span>
+          </div>
+
+          <label class="field">
+            <span>Target reduction (%)</span>
+            <input id="targetReduction" type="number" min="0" max="90" step="5" />
+            <small>If the first rewrite saves less than this, the model tries a stronger one.</small>
+            <em class="error" id="targetReduction-error" role="alert"></em>
+          </label>
+
+          <label class="check">
+            <input id="semanticCheck" type="checkbox" />
+            <span>
+              Double-check meaning with the model
+              <small>Asks the model a second time whether the shorter prompt keeps every requirement. Safer but slower.</small>
+            </span>
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>Before sending</h2>
+          <p class="help">Pause long prompts and offer to shorten them.</p>
+
+          <label class="check">
+            <input id="interceptEnabled" type="checkbox" />
+            <span>Ask before sending long prompts</span>
+          </label>
+
+          <label class="field">
+            <span>Only for prompts longer than (tokens)</span>
+            <input id="interceptMinTokens" type="number" min="1" step="10" />
+            <em class="error" id="interceptMinTokens-error" role="alert"></em>
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>Websites</h2>
+          <p class="help">Turn the extension off on sites where you do not want it.</p>
+          <div id="sites"></div>
+        </section>
+
+        <div class="bar">
+          <button type="submit" id="save">Save</button>
+          <button type="button" id="defaults" class="secondary">Restore defaults</button>
+          <span id="saved" class="result" role="status"></span>
+        </div>
+      </form>
+
+      <section class="card stats">
+        <h2>Statistics</h2>
+        <p class="help">Counted only when you actually use a shorter prompt.</p>
+        <div class="numbers">
+          <div><span>Prompts shortened</span><b id="statPrompts">0</b></div>
+          <div><span>Tokens saved</span><b id="statSaved">0</b></div>
+          <div><span>Average reduction</span><b id="statAverage">0%</b></div>
+        </div>
+        <button type="button" id="resetStats" class="secondary">Reset statistics</button>
+      </section>
+
+      <p class="foot">
+        Prompts never leave your computer. Token counts are estimates.
+      </p>
+    </main>
+    <script src="settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
