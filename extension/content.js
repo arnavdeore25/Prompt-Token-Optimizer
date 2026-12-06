@@ -21,6 +21,18 @@
   const readComposer = (element) => PTOSites.read(element);
   const setComposer = (element, value) => PTOSites.write(element, value);
 
+  // The user can switch the extension off per site in the settings page.
+  let enabled = false; // until the saved settings have been read
+  PTOSettings.load().then((s) => {
+    enabled = PTOSettings.siteEnabled(s, adapter.id);
+    attach();
+  });
+  PTOSettings.onChange((s) => {
+    enabled = PTOSettings.siteEnabled(s, adapter.id);
+    if (!enabled) document.getElementById("ps-modal")?.remove();
+    attach();
+  });
+
 
   // ------------------------------------------------------------
   // Escape HTML
@@ -209,12 +221,22 @@
       .querySelector(".ps-backdrop")
       .onclick = () => modal.remove();
 
+    // Statistics count a prompt only once it has actually been used.
+    let counted = false;
+    const markUsed = () => {
+      if (counted || !result.changed) return;
+      counted = true;
+      PTOSettings.recordUse(before, after);
+    };
+
     modal.querySelector("#ps-copy").onclick =
       async () => {
         try {
           await navigator.clipboard.writeText(
             result.optimized
           );
+
+          markUsed();
 
           const button =
             modal.querySelector("#ps-copy");
@@ -247,6 +269,7 @@
           : { ok: false };
 
         if (written.ok) {
+          markUsed();
           modal.remove();
           return;
         }
@@ -255,34 +278,13 @@
         // the text on the clipboard so the user can paste it themselves.
         try {
           await navigator.clipboard.writeText(result.optimized);
+          markUsed();
           useButton.textContent = "Copied — press Ctrl+V in the chat box";
         } catch (error) {
           useButton.textContent = "Could not insert — use Copy optimized";
         }
       };
 
-    // Save statistics
-    chrome.storage.local.get(
-      ["stats"],
-      ({ stats }) => {
-        const s = stats || {
-          prompts: 0,
-          saved: 0,
-          original: 0,
-          optimized: 0,
-        };
-
-        chrome.storage.local.set({
-          stats: {
-            prompts: s.prompts + 1,
-            saved: s.saved + saved,
-            original: s.original + before,
-            optimized:
-              s.optimized + after,
-          },
-        });
-      }
-    );
   }
 
   // ------------------------------------------------------------
@@ -372,6 +374,9 @@
           button.textContent =
             "❌ Failed";
 
+          // Say what went wrong and what to do about it.
+          PTOUI.toast(PTOUI.friendlyError(error));
+
           setTimeout(() => {
             if (button) {
               button.textContent =
@@ -449,6 +454,18 @@
     attaching = true;
 
     try {
+      // Switched off for this site (or settings not loaded yet): no button.
+      if (!enabled) {
+        composer = null;
+
+        if (optimizeButton) {
+          optimizeButton.remove();
+          optimizeButton = null;
+        }
+
+        return;
+      }
+
       const found =
         getComposer();
 
