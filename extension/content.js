@@ -1,16 +1,11 @@
 (() => {
   "use strict";
 
-  const SERVER = "http://127.0.0.1:8765";
+  // Site-specific work (finding the chat box, reading and writing text) lives
+  // in the adapters under sites/.
+  const adapter = PTOSites.current();
 
-  const SUPPORTED_HOSTS = [
-    "chatgpt.com",
-    "chat.openai.com",
-    "claude.ai",
-    "gemini.google.com",
-  ];
-
-  if (!SUPPORTED_HOSTS.some((host) => location.hostname.includes(host))) {
+  if (!adapter) {
     return;
   }
 
@@ -22,151 +17,10 @@
   const est = (text) =>
     Math.max(0, Math.ceil((text || "").trim().length / 4));
 
-  // ------------------------------------------------------------
-  // Find the active AI composer
-  // ------------------------------------------------------------
+  const getComposer = () => PTOSites.findComposer(adapter);
+  const readComposer = (element) => PTOSites.read(element);
+  const setComposer = (element, value) => PTOSites.write(element, value);
 
-  function getComposer() {
-    const host = location.hostname;
-
-    let selectors = [];
-
-    if (
-      host.includes("chatgpt.com") ||
-      host.includes("chat.openai.com")
-    ) {
-      selectors = [
-        'textarea[data-id="root"]',
-        'textarea[placeholder*="Message"]',
-        'textarea[placeholder*="message" i]',
-        'div[contenteditable="true"][data-placeholder*="Message"]',
-        'div[contenteditable="true"][role="textbox"]',
-      ];
-    }
-
-    if (host.includes("claude.ai")) {
-      selectors = [
-        'div[contenteditable="true"][role="textbox"]',
-        'div[contenteditable="true"]',
-        'textarea[placeholder*="Reply"]',
-        'textarea[placeholder*="message" i]',
-      ];
-    }
-
-    if (host.includes("gemini.google.com")) {
-      selectors = [
-        'rich-textarea[aria-label*="prompt" i]',
-        "rich-textarea",
-        'textarea[placeholder*="prompt" i]',
-        'textarea[aria-label*="prompt" i]',
-        'div[contenteditable="true"][aria-label*="prompt" i]',
-        'div[contenteditable="true"][role="textbox"]',
-      ];
-    }
-
-    const elements = [
-      ...document.querySelectorAll(selectors.join(",")),
-    ].filter((element) => {
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-
-      return (
-        rect.width > 150 &&
-        rect.height > 30 &&
-        rect.bottom > 0 &&
-        rect.top < window.innerHeight &&
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        style.opacity !== "0"
-      );
-    });
-
-    if (!elements.length) {
-      return null;
-    }
-
-    // Prefer the largest visible composer
-    elements.sort((a, b) => {
-      const ar = a.getBoundingClientRect();
-      const br = b.getBoundingClientRect();
-
-      return br.width * br.height - ar.width * ar.height;
-    });
-
-    return elements[0];
-  }
-
-  // ------------------------------------------------------------
-  // Read composer
-  // ------------------------------------------------------------
-
-  function readComposer(element) {
-    if (!element) return "";
-
-    if ("value" in element) {
-      return element.value || "";
-    }
-
-    return (
-      element.innerText ||
-      element.textContent ||
-      ""
-    );
-  }
-
-  // ------------------------------------------------------------
-  // Write optimized prompt back into composer
-  // ------------------------------------------------------------
-
-  function setComposer(element, value) {
-    if (!element) return;
-
-    element.focus();
-
-    if ("value" in element) {
-      const prototype =
-        element.tagName === "TEXTAREA"
-          ? HTMLTextAreaElement.prototype
-          : HTMLInputElement.prototype;
-
-      const setter =
-        Object.getOwnPropertyDescriptor(
-          prototype,
-          "value"
-        )?.set;
-
-      if (setter) {
-        setter.call(element, value);
-      } else {
-        element.value = value;
-      }
-
-      element.dispatchEvent(
-        new Event("input", { bubbles: true })
-      );
-
-      element.dispatchEvent(
-        new Event("change", { bubbles: true })
-      );
-
-      return;
-    }
-
-    // contenteditable / rich-textarea
-    element.innerHTML = "";
-
-    const textNode = document.createTextNode(value);
-
-    element.appendChild(textNode);
-
-    element.dispatchEvent(
-      new InputEvent("input", {
-        bubbles: true,
-        inputType: "insertText",
-        data: value,
-      })
-    );
-  }
 
   // ------------------------------------------------------------
   // Escape HTML
@@ -382,15 +236,29 @@
       };
 
     modal.querySelector("#ps-use").onclick =
-      () => {
-        if (composer) {
-          setComposer(
-            composer,
-            result.optimized
-          );
+      async () => {
+        const useButton = modal.querySelector("#ps-use");
+
+        // The chat box may have been re-created since the button was clicked.
+        composer = getComposer() || composer;
+
+        const written = composer
+          ? await setComposer(composer, result.optimized)
+          : { ok: false };
+
+        if (written.ok) {
+          modal.remove();
+          return;
         }
 
-        modal.remove();
+        // The editor did not accept the text. Keep the window open and put
+        // the text on the clipboard so the user can paste it themselves.
+        try {
+          await navigator.clipboard.writeText(result.optimized);
+          useButton.textContent = "Copied — press Ctrl+V in the chat box";
+        } catch (error) {
+          useButton.textContent = "Could not insert — use Copy optimized";
+        }
       };
 
     // Save statistics
