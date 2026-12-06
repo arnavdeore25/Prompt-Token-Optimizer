@@ -330,7 +330,10 @@
     return new Set((text.match(re) || []).map((s) => s.toLowerCase()));
   }
 
-  function verify(original, optimized) {
+  // options.skipNegation: leave the negation check to the caller (the model
+  // validator accepts equivalent wording; the rule engine never rewords).
+  function verify(original, optimized, options) {
+    const skipNegation = !!(options && options.skipNegation);
     const failures = [];
 
     const checks = [
@@ -342,6 +345,7 @@
     ];
 
     for (const [label, re] of checks) {
+      if (skipNegation && label === "negation/constraint") continue;
       const before = distinct(original, new RegExp(re.source, re.flags));
       const after = distinct(optimized, new RegExp(re.source, re.flags));
       for (const item of before) {
