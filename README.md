@@ -34,14 +34,26 @@ Both engines are conservative. A result is only used when it is shorter **and** 
 3. **Optimize** shows the shorter prompt with removed words crossed out in red, plus the token savings.
 4. Choose **Send shorter prompt**, **Send original**, or **Edit** (or press Esc) to go back and keep typing.
 
-Shorter prompts are never interrupted. You can turn this off, or change the 100-token limit, in the extension popup under **Before sending**. If anything goes wrong, your prompt is still sent as written.
+Shorter prompts are never interrupted. You can turn this off, or change the 100-token limit, on the settings page (or the popup, under **Before sending**). If anything goes wrong, your prompt is still sent as written.
 
 ### Manual: the ⚡ button
 
 1. Click the floating **⚡ Optimize** button next to the chat box at any time.
 2. Review the original and optimized text, then click **Copy optimized** or **Use optimized prompt**.
 
-The popup shows engine status and your total token savings (stored in `chrome.storage.local`).
+The popup shows engine status and your token savings. Statistics count a prompt only when you actually use the shorter version (send it, insert it, or copy it); opening the window and cancelling does not count.
+
+## Settings
+
+Click **All settings…** in the popup (or right-click the extension icon and choose **Options**):
+
+- **Engine:** rule-based (default) or a local Ollama model.
+- **Ollama:** address, model (with a list of installed models), **Test connection**, target reduction, and an optional extra meaning check.
+- **Before sending:** turn the pop-up on or off and set the token limit.
+- **Websites:** switch the extension off per site (ChatGPT, Claude, Gemini). Takes effect immediately, no page reload.
+- **Statistics:** see and reset your totals.
+
+The Ollama address must be on your own computer (`http://127.0.0.1:PORT` or `http://localhost:PORT`).
 
 ## Optional: use a local model (Ollama)
 
@@ -57,7 +69,7 @@ The popup shows engine status and your total token savings (stored in `chrome.st
    ```powershell
    curl.exe -s -o NUL -w "%{http_code}" -H "Origin: chrome-extension://abc" http://127.0.0.1:11434/api/tags
    ```
-3. Open the extension popup, set **Mode** to *Local model via Ollama*, and enter the model name. The status should turn green.
+3. Open the extension popup (or the settings page), set the engine to *Local model via Ollama*, and enter the model name. On the settings page, **Test connection** checks that everything works.
 
 Larger models such as `llama3.1:8b` usually compress better than a 3B model, at the cost of speed.
 
@@ -74,6 +86,7 @@ Larger models such as `llama3.1:8b` usually compress better than a 3B model, at 
 
 ```text
 AI site tab
+  settings.js       all settings, their defaults and checks; statistics
   content.js        shows ⚡ Optimize and the result modal
   gate.js           holds back long sends and asks before sending
   sites/*.js        one adapter per site: find the chat box, read and write its text
@@ -105,6 +118,9 @@ Prompt-Token-Optimizer/
 │   ├── background.js
 │   ├── content.js
 │   ├── gate.js
+│   ├── settings.js
+│   ├── ui.js
+│   ├── options.html / options.js / options.css
 │   ├── content.css
 │   ├── popup.html / popup.js / popup.css
 │   ├── manifest.json
@@ -113,6 +129,7 @@ Prompt-Token-Optimizer/
 │   ├── adapters.browser.test.js
 │   ├── diff.test.js
 │   ├── rules.test.js
+│   ├── settings.test.js
 │   └── router.test.js
 └── README.md
 ```
@@ -126,7 +143,7 @@ Create `extension/sites/<name>.js` that calls `PTOSites.register({ id, hosts, co
 Requires Node.js 18 or later. No dependencies.
 
 ```powershell
-node --test tests/rules.test.js tests/router.test.js tests/diff.test.js tests/adapters.browser.test.js
+node --test tests/rules.test.js tests/router.test.js tests/diff.test.js tests/settings.test.js tests/adapters.browser.test.js
 ```
 
 The Ollama tests use a fake server, so they run without Ollama installed. The adapter tests run in headless Chrome and are skipped if Chrome is not found (set `CHROME_PATH` to point at it).
