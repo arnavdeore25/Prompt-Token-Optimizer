@@ -30,9 +30,27 @@
     minLlmTokens: 25, // prompts shorter than this skip the model
   };
 
+  // Plain-language version of a validation failure.
+  function describe(failure) {
+    let m;
+    if ((m = /^number missing: (.+)$/.exec(failure))) return `it dropped the number ${m[1]}`;
+    if ((m = /^URL missing: (.+)$/.exec(failure))) return `it dropped the link ${m[1]}`;
+    if (/^code block missing/.test(failure)) return "it changed a code block";
+    if (/^inline code missing/.test(failure)) return "it changed some code";
+    if ((m = /^identifier missing: (.+)$/.exec(failure))) return `it dropped "${m[1]}"`;
+    if ((m = /^constraint missing: (.+)$/.exec(failure))) return `it dropped a restriction: ${m[1]}`;
+    if ((m = /^added content not in original: (.+)$/.exec(failure))) {
+      return `it added ideas that were not in your prompt (${m[1]})`;
+    }
+    if (failure === "not shorter than original") return "it was not shorter";
+    if (/^semantic check/.test(failure)) return "it may have changed your meaning";
+    return failure;
+  }
+
   function summarize(failures) {
-    const first = failures.slice(0, 2).join("; ");
-    return failures.length > 2 ? `${first}; +${failures.length - 2} more` : first;
+    const unique = [...new Set(failures.map(describe))];
+    const shown = unique.slice(0, 2).join("; ");
+    return unique.length > 2 ? `${shown}; and ${unique.length - 2} more` : shown;
   }
 
   function shape(base, extra) {
@@ -140,7 +158,7 @@
     if (!fallback && !best && rejected.length) {
       fallback = {
         code: "llm_rejected",
-        message: `Model rewrite was not used: ${summarize(rejected)}`,
+        message: `The model's rewrite was not used: ${summarize(rejected)}.`,
       };
     }
 
