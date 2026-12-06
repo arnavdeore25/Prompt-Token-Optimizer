@@ -33,7 +33,10 @@
         "sites/chatgpt.js",
         "sites/claude.js",
         "sites/gemini.js",
-        "content.js"
+        "engine/rules.js",
+        "engine/diff.js",
+        "content.js",
+        "gate.js"
       ],
       "css": [
         "content.css"
