@@ -90,7 +90,7 @@ Prompt-Token-Optimizer/
 │   ├── content.css
 │   ├── popup.html / popup.js / popup.css
 │   ├── manifest.json
-│   └── icon16.svg / icon48.svg / icon128.svg
+│   └── icon16.png / icon32.png / icon48.png / icon128.png
 ├── tests/
 │   ├── rules.test.js
 │   └── router.test.js

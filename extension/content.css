@@ -147,3 +147,8 @@
     padding: 18px;
   }
 }
+
+/* Hide the floating button while the result window is open. */
+body:has(#ps-modal) #ps-optimize {
+  display: none;
+}

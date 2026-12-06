@@ -258,7 +258,10 @@
         : "";
 
       if (!result.changed) {
-        return fallbackNote + "already concise — no rewrite needed";
+        if (result.engine === "rules" && result.requestedEngine === "rules") {
+          return "Nothing to remove with simple rules. For wordy prompts, switch Mode to Ollama in the extension popup.";
+        }
+        return fallbackNote + "no safe shortening found";
       }
       return fallbackNote + "✓ preservation checks passed";
     })();
@@ -275,7 +278,7 @@
         <div class="ps-head">
 
           <div>
-            <small>LOCAL MODEL OPTIMIZER</small>
+            <small>PROMPT TOKEN OPTIMIZER</small>
             <h2>Optimized prompt</h2>
           </div>
 
