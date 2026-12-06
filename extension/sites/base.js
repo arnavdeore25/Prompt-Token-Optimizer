@@ -134,6 +134,21 @@
     return null;
   }
 
+  // Is `target` (or something inside it) the site's send button?
+  function matchSendButton(adapter, target) {
+    const a = adapter || current();
+    if (!a || !target || typeof target.closest !== "function") return null;
+    for (const selector of a.sendSelectors || []) {
+      try {
+        const match = target.closest(selector);
+        if (match) return match;
+      } catch (_) {
+        /* ignore a bad selector */
+      }
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------------
   // Reading
   // ------------------------------------------------------------------
@@ -292,6 +307,7 @@
     current,
     findComposer,
     findSendButton,
+    matchSendButton,
     read,
     write,
     // exposed for tests
