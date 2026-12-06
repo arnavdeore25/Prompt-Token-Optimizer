@@ -79,14 +79,14 @@ logging.basicConfig(
     format="[%(asctime)s] %(levelname)s %(message)s"
 )
 
-logger = logging.getLogger("prompt_saver")
+logger = logging.getLogger("prompt_token_optimizer")
 
 
 # =========================================================
 # OPTIMIZATION PROMPTS
 # =========================================================
 
-SYSTEM = """You are PromptSaver, a prompt compression engine.
+SYSTEM = """You are Prompt Token Optimizer, a prompt compression engine.
 
 Your job is to rewrite the user's prompt into a significantly shorter,
 clearer, more efficient prompt while preserving the complete meaning.
@@ -148,7 +148,7 @@ similar, but whenever meaningful redundancy or filler exists, remove it.
 """
 
 
-AGGRESSIVE_SYSTEM = """You are PromptSaver in aggressive compression mode.
+AGGRESSIVE_SYSTEM = """You are Prompt Token Optimizer in aggressive compression mode.
 
 Compress the user's prompt as much as possible while preserving ALL
 meaningful requirements and constraints.
@@ -1389,7 +1389,7 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
 
     logger.info(
-        "Starting PromptSaver server on "
+        "Starting Prompt Token Optimizer server on "
         "http://127.0.0.1:%s using model=%s",
         PORT,
         MODEL

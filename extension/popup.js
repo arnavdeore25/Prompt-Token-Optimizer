@@ -13,7 +13,7 @@ fetch(S + "/health")
   .catch(() => {
     document.getElementById("dot").style.background = "#ef4444";
     document.getElementById("status").textContent = "Local server offline";
-    document.getElementById("model").textContent = "Start local_server/run.bat";
+    document.getElementById("model").textContent = "Start server/run.bat";
   });
 chrome.storage.local.get(["stats"], ({ stats: s }) => {
   s = s || { prompts: 0, saved: 0, original: 0, optimized: 0 };

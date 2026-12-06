@@ -77,11 +77,11 @@ Prompt-Token-Optimizer/
 │   ├── popup.html
 │   └── popup.js
 ├── server/
+│   ├── requirements.txt
 │   ├── run.bat
 │   ├── run.sh
 │   └── server.py
-├── README.md
-└── .gitignore
+└── README.md
 ```
 
 ## Prerequisites

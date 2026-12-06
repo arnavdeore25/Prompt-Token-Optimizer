@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PromptSaver AI - Local Model",
+  "name": "Prompt Token Optimizer",
   "version": "3.0.0",
   "description": "Rewrite messy AI prompts locally using a model running on your computer.",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "PromptSaver AI"
+    "default_title": "Prompt Token Optimizer"
   },
   "permissions": [
     "storage"
