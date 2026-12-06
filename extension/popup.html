@@ -33,6 +33,21 @@
         <div class="bar"><i id="bar"></i></div>
       </section>
       <section class="card">
+        <b>Engine</b>
+        <label class="field">
+          <span>Mode</span>
+          <select id="engine">
+            <option value="rules">Rule-based (default, no setup)</option>
+            <option value="ollama">Local model via Ollama</option>
+          </select>
+        </label>
+        <label class="field" id="modelRow" hidden>
+          <span>Ollama model</span>
+          <input id="ollamaModel" type="text" spellcheck="false" />
+        </label>
+        <p id="hint" hidden></p>
+      </section>
+      <section class="card">
         <b>Privacy</b>
         <p>
           Your prompt goes to your own local model. Nothing is sent to

@@ -109,3 +109,25 @@ footer {
   color: #94a3b8;
   margin-top: 13px;
 }
+.field {
+  display: block;
+  margin-top: 9px;
+}
+.field span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+.field select,
+.field input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 12px;
+  background: #fff;
+}
+#hint {
+  margin: 8px 0 0;
+}

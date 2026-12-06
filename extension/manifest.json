@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Prompt Token Optimizer",
   "version": "3.0.0",
-  "description": "Rewrite messy AI prompts locally using a model running on your computer.",
+  "description": "Shorten AI prompts to save tokens. Works offline with simple rules, or with a local Ollama model if you turn it on.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Prompt Token Optimizer"
@@ -11,8 +11,8 @@
     "storage"
   ],
   "host_permissions": [
-    "http://127.0.0.1:8765/*",
-    "http://localhost:8765/*"
+    "http://127.0.0.1:11434/*",
+    "http://localhost:11434/*"
   ],
   "content_scripts": [
     {

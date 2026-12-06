@@ -233,10 +233,10 @@
       ?.remove();
 
     const before =
-      result.original_tokens ?? est(original);
+      result.originalTokens ?? est(original);
 
     const after =
-      result.optimized_tokens ??
+      result.optimizedTokens ??
       est(result.optimized);
 
     const saved = Math.max(0, before - after);
@@ -246,17 +246,21 @@
         ? (saved / before) * 100
         : 0;
 
+    const engineLabel =
+      result.engine === "ollama"
+        ? `Ollama (${result.model})`
+        : "Rule-based";
+
     const statusMessage = (() => {
-      if (result.error_code === "validation_failed") {
-        return "⚠ reverted to your original — the rewrite dropped a number, URL, or code block";
+      const fallbackNote = result.fallback
+        && !["too_short", "no_model_gain", "rules_shorter"].includes(result.fallback.code)
+        ? `⚠ ${result.fallback.message} Used rule-based result instead. `
+        : "";
+
+      if (!result.changed) {
+        return fallbackNote + "already concise — no rewrite needed";
       }
-      if (result.error_code === "unverified") {
-        return "⚠ unverified — this is the model's real rewrite, but double-check any constraints/negations";
-      }
-      if (result.optimization_skipped) {
-        return "already concise — no rewrite needed";
-      }
-      return "✓ preservation checks passed";
+      return fallbackNote + "✓ preservation checks passed";
     })();
 
     const modal = document.createElement("div");
@@ -318,8 +322,8 @@
         </div>
 
         <p class="meta">
-          <b>Model:</b>
-          ${esc(result.model || "local")}
+          <b>Engine:</b>
+          ${esc(engineLabel)}
           &nbsp;•&nbsp;
           ${esc(statusMessage)}
         </p>
@@ -430,7 +434,7 @@
       "⚡ Optimize";
 
     button.title =
-      "Optimize this prompt with your local model";
+      "Shorten this prompt to save tokens";
 
     button.addEventListener(
       "click",
