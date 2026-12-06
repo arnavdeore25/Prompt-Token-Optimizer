@@ -16,43 +16,25 @@
   const adapter = PTOSites.current();
   if (!adapter) return;
 
-  const DEFAULTS = { interceptEnabled: true, interceptMinTokens: 100 };
-  let cfg = { ...DEFAULTS };
+  // Read from the shared settings; the popup and settings page write them.
+  let cfg = { enabled: false, minTokens: 100, siteOn: false };
+
+  const applySettings = (s) => {
+    cfg = {
+      enabled: s.interceptEnabled,
+      minTokens: s.interceptMinTokens,
+      siteOn: PTOSettings.siteEnabled(s, adapter.id),
+    };
+  };
+
+  PTOSettings.load().then(applySettings);
+  PTOSettings.onChange(applySettings);
 
   let gate = null; // the open window, or null
   let bypass = false; // true while we re-send on the user's behalf
   let requestId = 0; // identifies the optimization the window is waiting for
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  // ------------------------------------------------------------------
-  // Settings (read-only here; the popup writes them)
-  // ------------------------------------------------------------------
-
-  function loadConfig() {
-    try {
-      chrome.storage.local.get("settings", ({ settings }) => {
-        const s = settings || {};
-        cfg = {
-          interceptEnabled: s.interceptEnabled !== false,
-          interceptMinTokens: Number.isFinite(Number(s.interceptMinTokens))
-            ? Number(s.interceptMinTokens)
-            : DEFAULTS.interceptMinTokens,
-        };
-      });
-    } catch (_) {
-      /* extension was reloaded; keep the last known settings */
-    }
-  }
-
-  loadConfig();
-  try {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === "local" && changes.settings) loadConfig();
-    });
-  } catch (_) {
-    /* ignore */
-  }
 
   // ------------------------------------------------------------------
   // Messaging and stats
@@ -76,24 +58,6 @@
     });
   }
 
-  function recordStats(before, after) {
-    try {
-      chrome.storage.local.get(["stats"], ({ stats }) => {
-        const s = stats || { prompts: 0, saved: 0, original: 0, optimized: 0 };
-        chrome.storage.local.set({
-          stats: {
-            prompts: s.prompts + 1,
-            saved: s.saved + Math.max(0, before - after),
-            original: s.original + before,
-            optimized: s.optimized + after,
-          },
-        });
-      });
-    } catch (_) {
-      /* ignore */
-    }
-  }
-
   // ------------------------------------------------------------------
   // Small DOM helper (text is always set with textContent, never as HTML)
   // ------------------------------------------------------------------
@@ -110,13 +74,6 @@
       el.append(child.nodeType ? child : document.createTextNode(String(child)));
     }
     return el;
-  }
-
-  function toast(message) {
-    document.getElementById("pg-toast")?.remove();
-    const el = h("div", { id: "pg-toast" }, message);
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 6000);
   }
 
   // ------------------------------------------------------------------
@@ -160,10 +117,10 @@
       const after = composer ? PTOSites.read(composer).trim() : "";
       if (composer && after && after === before) {
         composer.focus();
-        toast("Your prompt is ready in the chat box. Press Enter to send it.");
+        PTOUI.toast("Your prompt is ready in the chat box. Press Enter to send it.");
       }
     } catch (error) {
-      toast("Could not send automatically. Your prompt is in the chat box.");
+      PTOUI.toast("Could not send automatically. Your prompt is in the chat box.");
     } finally {
       bypass = false;
     }
@@ -206,7 +163,7 @@
       return;
     }
 
-    recordStats(result.originalTokens, result.optimizedTokens);
+    PTOSettings.recordUse(result.originalTokens, result.optimizedTokens);
     closeGate();
     await sendNow();
   }
@@ -287,7 +244,7 @@
       } catch (error) {
         if (mine !== requestId || !gate) return;
         title.textContent = "Could not optimize";
-        body.replaceChildren(h("p", {}, error.message || "Something went wrong."));
+        body.replaceChildren(h("p", {}, PTOUI.friendlyError(error)));
         setActions(button("Send original", sendOriginal, true), button("Edit", editPrompt));
       }
     };
@@ -332,12 +289,12 @@
 
   // Returns the prompt text if this send should be held back, else null.
   function promptToGate() {
-    if (!cfg.interceptEnabled) return null;
+    if (!cfg.enabled || !cfg.siteOn) return null;
     const composer = PTOSites.findComposer(adapter);
     if (!composer) return null;
     const text = PTOSites.read(composer).trim();
     if (!text) return null;
-    return PTORules.estimateTokens(text) >= cfg.interceptMinTokens ? text : null;
+    return PTORules.estimateTokens(text) >= cfg.minTokens ? text : null;
   }
 
   function hold(event) {
