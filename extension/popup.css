@@ -131,3 +131,13 @@ footer {
 #hint {
   margin: 8px 0 0;
 }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 12px;
+}
+.check span {
+  color: #0f172a;
+}

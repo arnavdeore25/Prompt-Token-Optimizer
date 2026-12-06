@@ -48,6 +48,17 @@
         <p id="hint" hidden></p>
       </section>
       <section class="card">
+        <b>Before sending</b>
+        <label class="check">
+          <input id="interceptEnabled" type="checkbox" />
+          <span>Ask before sending long prompts</span>
+        </label>
+        <label class="field">
+          <span>Only when longer than (tokens)</span>
+          <input id="interceptMinTokens" type="number" min="1" step="10" />
+        </label>
+      </section>
+      <section class="card">
         <b>Privacy</b>
         <p>
           Your prompt goes to your own local model. Nothing is sent to

@@ -1,4 +1,4 @@
-const DEFAULTS = { engine: "rules", ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "qwen2.5:3b" };
+const DEFAULTS = { engine: "rules", ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "qwen2.5:3b", interceptEnabled: true, interceptMinTokens: 100 };
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,6 +52,9 @@ async function saveSettings(patch) {
   $("engine").value = settings.engine;
   $("ollamaModel").value = settings.ollamaModel;
   $("modelRow").hidden = settings.engine !== "ollama";
+  $("interceptEnabled").checked = settings.interceptEnabled !== false;
+  $("interceptMinTokens").value = settings.interceptMinTokens;
+  $("interceptMinTokens").disabled = settings.interceptEnabled === false;
 
   $("engine").addEventListener("change", async (e) => {
     const engine = e.target.value;
@@ -65,6 +68,17 @@ async function saveSettings(patch) {
     e.target.value = ollamaModel;
     await saveSettings({ ollamaModel });
     refreshStatus();
+  });
+
+  $("interceptEnabled").addEventListener("change", async (e) => {
+    $("interceptMinTokens").disabled = !e.target.checked;
+    await saveSettings({ interceptEnabled: e.target.checked });
+  });
+
+  $("interceptMinTokens").addEventListener("change", async (e) => {
+    const n = Math.max(1, Math.round(Number(e.target.value)) || DEFAULTS.interceptMinTokens);
+    e.target.value = n;
+    await saveSettings({ interceptMinTokens: n });
   });
 
   refreshStatus();
