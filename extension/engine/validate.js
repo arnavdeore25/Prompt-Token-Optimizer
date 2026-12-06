@@ -51,6 +51,43 @@
 
   const MAX_NOVEL_SHARE = 0.3;
 
+  // Restrictions the rewrite must keep. Each family is satisfied by the same
+  // word OR an equivalent ("not use" -> "avoid", "not detect" -> "undetectable").
+  // Losing every trace of a family means a restriction was probably dropped.
+  const NEG_WORDS = String.raw`not|no|never|without|cannot|nor|neither|none|nothing|avoid|avoiding`;
+  const CONSTRAINT_FAMILIES = [
+    {
+      label: "negation (not, never, without)",
+      original: new RegExp(String.raw`\b(?:${NEG_WORDS})\b|n['’]t\b`, "i"),
+      kept: new RegExp(
+        String.raw`\b(?:${NEG_WORDS}|prevent|prevents|exclude|excluding|unable|stop|refrain|forbid|ban)\b` +
+          String.raw`|n['’]t\b|\b(?:un|in|im|non-?)[a-z]{3,}(?:able|ible)\b|\bnon-?[a-z]{3,}\b`,
+        "i"
+      ),
+    },
+    {
+      label: "only",
+      original: /\bonly\b/i,
+      kept: /\b(?:only|just|solely|exclusively|merely|at most|maximum|max|no more than|limited to|nothing but)\b/i,
+    },
+    {
+      label: "except/unless",
+      original: /\b(?:except|unless)\b/i,
+      kept: /\b(?:except|unless|excluding|exclude|apart from|other than|besides|but not|if not)\b/i,
+    },
+    {
+      label: "must",
+      original: /\bmust\b/i,
+      kept: /\b(?:must|need|needs|needed|require|required|requires|have to|has to|should|ensure|always|mandatory)\b/i,
+    },
+  ];
+
+  function constraintFailures(original, candidate) {
+    return CONSTRAINT_FAMILIES.filter((f) => f.original.test(original) && !f.kept.test(candidate)).map(
+      (f) => `constraint missing: ${f.label}`
+    );
+  }
+
   function validate(original, candidate) {
     const failures = [];
 
@@ -62,7 +99,8 @@
       failures.push("output contains reserved characters");
     }
 
-    failures.push(...rules.verify(original, candidate).failures);
+    failures.push(...rules.verify(original, candidate, { skipNegation: true }).failures);
+    failures.push(...constraintFailures(original, candidate));
 
     const before = distinctLower(original, new RegExp(IDENT_RE.source, "g"));
     const after = distinctLower(candidate, new RegExp(IDENT_RE.source, "g"));
