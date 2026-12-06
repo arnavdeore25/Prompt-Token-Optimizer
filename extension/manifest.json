@@ -17,8 +17,8 @@
     "storage"
   ],
   "host_permissions": [
-    "http://127.0.0.1:11434/*",
-    "http://localhost:11434/*"
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ],
   "content_scripts": [
     {
@@ -29,6 +29,8 @@
         "https://gemini.google.com/*"
       ],
       "js": [
+        "settings.js",
+        "ui.js",
         "sites/base.js",
         "sites/chatgpt.js",
         "sites/claude.js",
@@ -52,5 +54,9 @@
   },
   "background": {
     "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   }
 }
