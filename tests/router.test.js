@@ -77,7 +77,7 @@ test("ollama: rewrite that drops a number is rejected, rules result used", async
   const r = await router.optimize(LONG, settings, { fetch });
   assert.equal(r.engine, "rules");
   assert.equal(r.fallback.code, "llm_rejected");
-  assert.match(r.fallback.message, /number missing: 5/);
+  assert.match(r.fallback.message, /number 5/);
   assert.equal(fetch.calls.length, 2); // normal + aggressive both tried
 });
 
@@ -120,7 +120,7 @@ test("ollama: semantic check rejects a rewrite the judge dislikes", async () => 
   const fetch = fakeFetch([GOOD_REWRITE, GOOD_REWRITE, "NO"]);
   const r = await router.optimize(LONG, { engine: "ollama", semanticCheck: true, targetReduction: 10 }, { fetch });
   assert.equal(r.engine, "rules");
-  assert.match(r.fallback.message, /semantic/);
+  assert.match(r.fallback.message, /meaning/);
 });
 
 test("ollama: semantic check accepts when judge says YES", async () => {
@@ -225,4 +225,48 @@ test("validate: rejects a rewrite that invents content", () => {
   const v = validate(original, invented);
   assert.equal(v.passed, false);
   assert.ok(v.failures.some((f) => /added content/.test(f)));
+});
+
+// ------------------------------------------------------------------
+// Validator: equivalent wording is accepted, real losses are not
+// ------------------------------------------------------------------
+
+const NEG = "Do not use pandas for this task, and make sure the script is well documented for new users.";
+
+test("validate: 'not use' may become 'avoid'", () => {
+  assert.equal(validate(NEG, "Avoid pandas; document the script well for new users.").passed, true);
+});
+
+test("validate: 'should not be able to detect' may become 'undetectable'", () => {
+  const original =
+    "Please write the report so that any detection tool should not be able to detect it, and keep the tone formal throughout.";
+  assert.equal(validate(original, "Write the report so any tool finds it undetectable. Keep the tone formal.").passed, true);
+});
+
+test("validate: dropping the restriction entirely is still rejected", () => {
+  const v = validate(NEG, "Use pandas; document the script well for new users.");
+  assert.equal(v.passed, false);
+  assert.ok(v.failures.some((f) => /constraint missing: negation/.test(f)));
+});
+
+test("validate: 'only' may become 'just' but not vanish", () => {
+  const original = "Explain the bug and point out only the faulty line from the function, using simple words please.";
+  assert.equal(validate(original, "Explain the bug, pointing to just the faulty line, in simple words.").passed, true);
+  const v = validate("Show only the faulty line from the function and describe the bug in simple words.", "Show the faulty line and describe the bug simply.");
+  assert.ok(v.failures.some((f) => /constraint missing: only/.test(f)));
+});
+
+test("validate: 'must' may become 'need to' or 'should'", () => {
+  const original = "The answer must include a short example and must stay under one hundred words overall.";
+  assert.equal(validate(original, "Answer needs a short example, under one hundred words.").passed, true);
+});
+
+test("router: unusable rewrite explains itself in plain words, without repeats", async () => {
+  const bad = "Write a Python script that reads data.csv and prints the largest values. Do not use pandas.";
+  const r = await router.optimize(LONG, settings, { fetch: fakeFetch([bad]) });
+  assert.equal(r.fallback.code, "llm_rejected");
+  assert.match(r.fallback.message, /^The model's rewrite was not used: /);
+  assert.match(r.fallback.message, /it dropped the number 5/);
+  const parts = r.fallback.message.split("; ");
+  assert.equal(new Set(parts).size, parts.length, "no repeated reasons");
 });
