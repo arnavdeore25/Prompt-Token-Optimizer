@@ -15,6 +15,14 @@ The extension only runs on the supported sites: ChatGPT, Claude and Gemini. Each
 
 The send gate only triggers when the prompt is at least the **minimum length** (default 100 tokens, changeable in Settings). Short prompts are never interrupted.
 
+The floating **Optimize** button sits at the top right of the chat box:
+
+![The Optimize button beside the chat box](images/manual-button.png)
+
+When you press Enter on a long prompt, the send gate asks first:
+
+![The "Shorten before sending?" window](images/send-gate.png)
+
 ## 3. The window
 
 | Button | Result |
@@ -31,6 +39,16 @@ After optimizing, the window shows:
 - If the model was not used, a short plain-language reason.
 
 You can then **send the shorter prompt**, insert it into the chat box, or copy it.
+
+The result from the send gate, with removed words struck through in red and added words in green:
+
+![Send gate result with differences](images/send-gate-result.png)
+
+The window opened by the Optimize button shows the original and the shorter prompt side by side:
+
+![Optimize window with token counts](images/optimize-window.png)
+
+> These two screenshots were taken on a local test page that imitates the chat box, not on the real ChatGPT site. The extension's windows look the same on the real sites.
 
 ## 4. Shortening with rules (default)
 

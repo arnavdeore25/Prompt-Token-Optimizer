@@ -4,6 +4,14 @@ Open the settings page from the popup (click the extension icon, then the settin
 
 Changes take effect after you click **Save**. Open chat tabs pick them up without a reload.
 
+![The settings page](images/settings.png)
+
+The popup (click the extension icon) shows your statistics and the most-used settings:
+
+![The popup](images/popup.png)
+
+The Ollama section is greyed out while the engine is set to Rule-based, as above.
+
 ## Engine
 
 | Setting | Default | Notes |
