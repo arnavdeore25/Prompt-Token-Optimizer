@@ -4,6 +4,24 @@ Prompt Token Optimizer is a Manifest V3 Chrome extension that shortens prompts b
 
 Everything runs on your machine. There is no backend and no cloud service.
 
+![A prompt before and after shortening, with the removed words struck through](docs/images/send-gate-result.png)
+
+## Documentation
+
+Full documentation is in the [docs](docs/README.md) folder:
+
+| Page | Covers |
+|---|---|
+| [How it works](docs/how-it-works.md) | One prompt from typing to sending |
+| [Settings](docs/settings.md) | Every option, default and limit |
+| [Ollama setup](docs/ollama-setup.md) | Install, allow the extension, troubleshoot |
+| [Engines](docs/engines.md) | Rule-based vs Ollama and how results are checked |
+| [Architecture](docs/architecture.md) | Components, data flow and diagrams |
+| [Adding a site](docs/adding-a-site.md) | Support another chat website |
+| [Testing](docs/testing.md) | Automated tests and manual checklists |
+| [Privacy](docs/privacy.md) | What is read, stored and sent |
+| [Limitations](docs/limitations.md) | What it cannot do and what is unverified |
+
 ## Two engines
 
 | Engine | Setup | What it does |
@@ -131,20 +149,28 @@ Prompt-Token-Optimizer/
 │   ├── rules.test.js
 │   ├── settings.test.js
 │   └── router.test.js
+├── docs/
+│   ├── README.md              index of the documentation
+│   ├── architecture.md, how-it-works.md, engines.md, settings.md
+│   ├── ollama-setup.md, adding-a-site.md, privacy.md
+│   ├── testing.md, limitations.md
+│   └── images/                screenshots
 └── README.md
 ```
 
 ## Adding another site
 
-Create `extension/sites/<name>.js` that calls `PTOSites.register({ id, hosts, composerSelectors, sendSelectors })`, then add the file and the site's URL pattern to `extension/manifest.json`. Selectors are tried in order; the first one that finds a visible editor wins.
+Create `extension/sites/<name>.js` that calls `PTOSites.register({ id, hosts, composerSelectors, sendSelectors })`, then add the file and the site's URL pattern to `extension/manifest.json` and the site to the list in `extension/settings.js`. Selectors are tried in order; the first one that finds a visible editor wins. Step-by-step guide: [Adding a site](docs/adding-a-site.md).
 
 ## Tests
 
 Requires Node.js 18 or later. No dependencies.
 
 ```powershell
-node --test tests/rules.test.js tests/router.test.js tests/diff.test.js tests/settings.test.js tests/adapters.browser.test.js
+node --test
 ```
+
+At the last run: 75 tests, all passing. See [Testing](docs/testing.md) for what each file covers and for manual checklists.
 
 The Ollama tests use a fake server, so they run without Ollama installed. The adapter tests run in headless Chrome and are skipped if Chrome is not found (set `CHROME_PATH` to point at it).
 
@@ -153,10 +179,13 @@ The Ollama tests use a fake server, so they run without Ollama installed. The ad
 - Token counts are estimates, not exact tokenizer output.
 - Chat sites change their page layout from time to time. If **Use optimized prompt** cannot insert the text, the extension copies it to the clipboard so you can paste it with Ctrl+V.
 - The rule-based engine cannot shorten prompts that are wordy without containing recognizable filler; use Ollama mode for those.
+- The site adapters were tested on local pages with real ProseMirror and Quill editors, not on the live ChatGPT, Claude or Gemini sites.
+
+More in [Limitations](docs/limitations.md).
 
 ## Privacy
 
-Prompts never leave your computer. The extension only contacts a local Ollama server at `127.0.0.1:11434`, and only when you enable Ollama mode.
+Prompts never leave your computer. The extension only contacts a local Ollama server (`127.0.0.1` or `localhost`, default port 11434), and only when you enable Ollama mode. Prompt text is never stored; only your settings and four counters are. Details: [Privacy](docs/privacy.md).
 
 ## Author
 
