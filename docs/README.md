@@ -4,6 +4,12 @@ Prompt Token Optimizer is a Chrome extension that shortens your prompts before y
 
 For installation and a quick start, see the [project README](../README.md).
 
+## What it looks like
+
+![Shortened prompt with differences](images/send-gate-result.png)
+
+More screenshots are in [How it works](how-it-works.md) and [Settings](settings.md).
+
 ## Pages
 
 ### Using it
