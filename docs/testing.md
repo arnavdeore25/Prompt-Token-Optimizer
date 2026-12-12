@@ -12,7 +12,7 @@ From the project folder:
 node --test
 ```
 
-Last run: **75 tests, 75 passing, 0 failing** (about 6 seconds).
+Last run: **84 tests, 84 passing, 0 failing** (about 6 seconds).
 
 Run one file:
 
