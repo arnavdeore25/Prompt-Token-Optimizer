@@ -26,6 +26,26 @@
     return text || "Something went wrong. Please try again.";
   }
 
+  // Turn a result that carries a reviewable suggestion into a normal result
+  // that uses the suggested text. The warning is kept so it can be shown.
+  function applySuggestion(result) {
+    const s = result && result.suggestion;
+    if (!s) return result;
+    return Object.assign({}, result, {
+      optimized: s.text,
+      optimizedTokens: s.optimizedTokens,
+      tokensSaved: s.tokensSaved,
+      reductionPercent: s.reductionPercent,
+      changed: true,
+      reason: "ok",
+      engine: "ollama",
+      model: s.model,
+      fallback: null,
+      suggestion: null,
+      warning: s.warning,
+    });
+  }
+
   function toast(message, durationMs) {
     document.getElementById("pg-toast")?.remove();
     const el = document.createElement("div");
@@ -36,5 +56,5 @@
     setTimeout(() => el.remove(), durationMs || 6000);
   }
 
-  return { friendlyError, toast };
+  return { friendlyError, applySuggestion, toast };
 });
