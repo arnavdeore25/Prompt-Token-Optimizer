@@ -270,3 +270,67 @@ test("router: unusable rewrite explains itself in plain words, without repeats",
   const parts = r.fallback.message.split("; ");
   assert.equal(new Set(parts).size, parts.length, "no repeated reasons");
 });
+
+// ------------------------------------------------------------------
+// Reviewable suggestion: shorter rewrite that only dropped a restriction
+// ------------------------------------------------------------------
+
+const NOT_PROMPT =
+  "Write a short description for our new water bottle. It is made of steel and keeps drinks cold for a long time. Write a description that mentions the leak-proof lid, the wide mouth, not the plastic cap, and the easy cleaning. Make the tone friendly and keep it simple.";
+const NOT_REWRITE =
+  "Write a friendly, simple description of our new steel water bottle that keeps drinks cold, with a leak-proof lid, wide mouth and easy cleaning.";
+
+test("suggestion: a rewrite rejected only for a dropped 'not' is offered, never used automatically", async () => {
+  const r = await router.optimize(NOT_PROMPT, settings, { fetch: fakeFetch([NOT_REWRITE]) });
+  // the safe default is unchanged
+  assert.equal(r.optimized, NOT_PROMPT);
+  assert.equal(r.changed, false);
+  assert.equal(r.engine, "rules");
+  assert.equal(r.fallback.code, "llm_rejected");
+  // the rewrite is offered for review
+  assert.equal(r.suggestion.text, NOT_REWRITE);
+  assert.ok(r.suggestion.optimizedTokens < r.originalTokens);
+  assert.ok(r.suggestion.tokensSaved > 0);
+  assert.match(r.suggestion.warning, /dropped a restriction/);
+  assert.match(r.suggestion.warning, /Check it before using it/);
+});
+
+test("suggestion: absent when the rewrite passes (result has no suggestion field)", async () => {
+  const r = await router.optimize(LONG, settings, { fetch: fakeFetch([GOOD_REWRITE]) });
+  assert.equal(r.engine, "ollama");
+  assert.equal("suggestion" in r, false);
+});
+
+test("suggestion: absent for rules engine and for a plain rules result", async () => {
+  const r = await router.optimize(LONG, {}, { fetch: fakeFetch(["unused"]) });
+  assert.equal("suggestion" in r, false);
+});
+
+test("suggestion: never offered when the rewrite also dropped a number, code or link", async () => {
+  const bad = "Write a Python script that reads data.csv and prints the largest values. Use pandas.";
+  const r = await router.optimize(LONG, settings, { fetch: fakeFetch([bad]) });
+  assert.equal("suggestion" in r, false);
+  const bad2 = "Write a Python script that reads data.csv and prints the 5 largest values.";
+  const r2 = await router.optimize(LONG, settings, { fetch: fakeFetch([bad2]) });
+  // dropped only "Do not" -> reviewable, but the number is kept
+  assert.ok(r2.suggestion);
+  const bad3 = "Write a script that reads data.csv and prints the largest values.";
+  const r3 = await router.optimize(LONG, settings, { fetch: fakeFetch([bad3]) });
+  assert.equal("suggestion" in r3, false); // dropped the number 5 as well
+});
+
+test("suggestion: not offered when it is not shorter than what is returned", async () => {
+  const longer = NOT_PROMPT + " Please also add a slogan.";
+  const r = await router.optimize(NOT_PROMPT, settings, { fetch: fakeFetch([longer]) });
+  assert.equal("suggestion" in r, false);
+});
+
+test("suggestion: not offered when Ollama is offline", async () => {
+  const r = await router.optimize(NOT_PROMPT, settings, { fetch: fakeFetch([new TypeError("Failed to fetch")]) });
+  assert.equal("suggestion" in r, false);
+});
+
+test("suggestion: the semantic check does not create one", async () => {
+  const r = await router.optimize(LONG, { engine: "ollama", semanticCheck: true }, { fetch: fakeFetch([GOOD_REWRITE, "NO"]) });
+  assert.equal("suggestion" in r, false);
+});
