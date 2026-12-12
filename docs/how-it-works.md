@@ -71,6 +71,8 @@ If you choose **Ollama** in Settings, the extension also asks a model running on
 - It must keep restrictions such as "not", "only", "except", "must" (different wording with the same meaning is accepted).
 - It must not add many new words that were not in your prompt.
 
+If a rewrite is rejected **only** because a restriction word such as "not" is missing, it is not thrown away completely: the window offers a **Review a shorter version** button, which shows it with a warning so you can decide. It is never used without your choice. See [Engines](engines.md).
+
 If the first rewrite saves less than the target (20% by default), a second, stronger attempt is made. If you turn on the **meaning check**, the model is also asked whether the two versions mean the same thing.
 
 Finally the router compares the model's rewrite with the rule-based result and **uses the shorter safe one**. If the model is offline, too slow, or rejected, you still get the rule-based result, with the reason shown. Prompts under about 25 tokens skip the model, since there is little to gain.
