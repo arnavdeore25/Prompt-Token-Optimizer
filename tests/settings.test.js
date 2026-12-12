@@ -104,3 +104,28 @@ test("friendlyError: turns technical errors into advice", () => {
   assert.equal(friendlyError(new Error("Model not found. Run: ollama pull x")), "Model not found. Run: ollama pull x");
   assert.match(friendlyError(undefined), /Something went wrong/);
 });
+
+test("applySuggestion: turns a suggestion into a normal, usable result", () => {
+  const { applySuggestion } = require("../extension/ui.js");
+  const result = {
+    optimized: "original", originalTokens: 125, optimizedTokens: 125, tokensSaved: 0, reductionPercent: 0,
+    changed: false, engine: "rules", model: null, fallback: { code: "llm_rejected", message: "x" },
+    suggestion: { text: "short", optimizedTokens: 50, tokensSaved: 75, reductionPercent: 60, model: "m", warning: "careful" },
+  };
+  const out = applySuggestion(result);
+  assert.equal(out.optimized, "short");
+  assert.equal(out.optimizedTokens, 50);
+  assert.equal(out.originalTokens, 125);
+  assert.equal(out.changed, true);
+  assert.equal(out.engine, "ollama");
+  assert.equal(out.fallback, null);
+  assert.equal(out.suggestion, null);
+  assert.equal(out.warning, "careful");
+  assert.equal(result.optimized, "original"); // input not modified
+});
+
+test("applySuggestion: leaves a result without a suggestion untouched", () => {
+  const { applySuggestion } = require("../extension/ui.js");
+  const result = { optimized: "a", changed: true };
+  assert.equal(applySuggestion(result), result);
+});
