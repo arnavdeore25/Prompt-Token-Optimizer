@@ -185,6 +185,9 @@
   }
 
   function engineLine(result) {
+    if (result.warning) {
+      return `Engine: Ollama (${result.model}) · ⚠ ${result.warning}`;
+    }
     const engine = result.engine === "ollama" ? `Ollama (${result.model})` : "Rule-based";
     const quiet = ["too_short", "no_model_gain", "rules_shorter"];
     const note =
@@ -257,7 +260,11 @@
           h("p", {}, "No changes were found that keep your meaning intact."),
           h("p", { class: "pg-meta" }, engineLine(result))
         );
-        setActions(button("Send original", sendOriginal, true), button("Edit", editPrompt));
+        setActions(
+          button("Send original", sendOriginal, true),
+          button("Edit", editPrompt),
+          ...reviewButton(result)
+        );
         return;
       }
 
@@ -276,9 +283,17 @@
       setActions(
         button("Send shorter prompt", () => sendOptimized(result, view), true),
         button("Send original", sendOriginal),
-        button("Edit", editPrompt)
+        button("Edit", editPrompt),
+        ...reviewButton(result)
       );
     };
+
+    // Optional: a shorter model rewrite that dropped a restriction. Never
+    // used automatically; the user reads it and decides.
+    const reviewButton = (result) =>
+      result.suggestion
+        ? [button("Review a shorter version", () => showResult(PTOUI.applySuggestion(result)))]
+        : [];
 
     showAsk();
   }
