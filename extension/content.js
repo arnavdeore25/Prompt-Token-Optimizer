@@ -118,6 +118,8 @@
         : "Rule-based";
 
     const statusMessage = (() => {
+      if (result.warning) return `⚠ ${result.warning}`;
+
       const fallbackNote = result.fallback
         && !["too_short", "no_model_gain", "rules_shorter"].includes(result.fallback.code)
         ? `⚠ ${result.fallback.message} Used rule-based result instead. `
@@ -197,6 +199,17 @@
           ${esc(statusMessage)}
         </p>
 
+        ${
+          result.suggestion
+            ? `<div class="ps-suggest">
+                 <span>A shorter version exists (${esc(
+                   String(result.suggestion.optimizedTokens)
+                 )} tokens), but it dropped a restriction.</span>
+                 <button id="ps-review">Review the shorter version</button>
+               </div>`
+            : ""
+        }
+
         <div class="actions">
 
           <button id="ps-copy">
@@ -216,6 +229,12 @@
 
     modal.querySelector("#ps-close").onclick =
       () => modal.remove();
+
+    const reviewButton = modal.querySelector("#ps-review");
+    if (reviewButton) {
+      reviewButton.onclick = () =>
+        showModal(original, PTOUI.applySuggestion(result));
+    }
 
     modal
       .querySelector(".ps-backdrop")
