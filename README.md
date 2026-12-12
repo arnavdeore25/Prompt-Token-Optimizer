@@ -170,7 +170,7 @@ Requires Node.js 18 or later. No dependencies.
 node --test
 ```
 
-At the last run: 75 tests, all passing. See [Testing](docs/testing.md) for what each file covers and for manual checklists.
+At the last run: 84 tests, all passing. See [Testing](docs/testing.md) for what each file covers and for manual checklists.
 
 The Ollama tests use a fake server, so they run without Ollama installed. The adapter tests run in headless Chrome and are skipped if Chrome is not found (set `CHROME_PATH` to point at it).
 

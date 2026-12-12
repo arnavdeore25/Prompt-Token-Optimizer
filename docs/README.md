@@ -48,7 +48,7 @@ More screenshots are in [How it works](how-it-works.md) and [Settings](settings.
 | Optional engine | Local model through Ollama, local addresses only |
 | Send gate | Asks before sending prompts of 100 tokens or more (changeable) |
 | Stored data | Settings and four counters, on your computer only |
-| Tests | `node --test` (75 passing at last run) |
+| Tests | `node --test` (84 passing at last run) |
 
 ## Conventions
 
