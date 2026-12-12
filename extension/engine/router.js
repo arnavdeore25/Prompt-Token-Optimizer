@@ -92,6 +92,27 @@
     };
   }
 
+  // The shortest reviewable rewrite that is shorter than `limitTokens`.
+  function bestReviewable(candidates, originalTokens, limitTokens, model) {
+    let pick = null;
+    for (const c of candidates) {
+      const tokens = rules.estimateTokens(c.text);
+      if (tokens >= limitTokens || tokens >= originalTokens) continue;
+      if (!pick || tokens < pick.optimizedTokens) {
+        const saved = originalTokens - tokens;
+        pick = {
+          text: c.text,
+          optimizedTokens: tokens,
+          tokensSaved: saved,
+          reductionPercent: Math.round((saved / originalTokens) * 1000) / 10,
+          model,
+          warning: `This version is shorter but ${summarize(c.failures)}. Check it before using it.`,
+        };
+      }
+    }
+    return pick;
+  }
+
   async function optimize(prompt, settings, deps) {
     const s = Object.assign({}, DEFAULTS, settings || {});
     const fetchFn = deps && deps.fetch;
@@ -118,12 +139,18 @@
     let best = null; // best validated model rewrite
     let fallback = null;
     const rejected = [];
+    // Rewrites rejected ONLY for dropping a restriction (e.g. a "not"). They
+    // are never used automatically; the user may review one.
+    const reviewable = [];
 
     const tryPass = async (aggressive) => {
       const text = await ollama.compress(original, Object.assign({ aggressive }, opts));
       const check = validator.validate(original, text);
       if (!check.passed) {
         rejected.push(...check.failures);
+        if (check.failures.every((f) => /^constraint missing: /.test(f))) {
+          reviewable.push({ text, failures: check.failures });
+        }
         return;
       }
       if (!best || rules.estimateTokens(text) < rules.estimateTokens(best)) best = text;
@@ -166,18 +193,27 @@
     const rulesTokens = rulesResult.changed ? rulesResult.optimizedTokens : originalTokens;
     const bestTokens = best ? rules.estimateTokens(best) : Infinity;
 
+    // A shorter rewrite that only failed the restriction check can be offered
+    // for review, but only if it beats what we are about to return.
+    const finalTokens = best && bestTokens < rulesTokens ? bestTokens : rulesTokens;
+    const suggestion = bestReviewable(reviewable, originalTokens, finalTokens, s.ollamaModel);
+    const extra = suggestion ? { suggestion } : null;
+
     if (best && bestTokens < rulesTokens) {
-      return fromCandidate(original, originalTokens, best, s.ollamaModel, "ollama", fallback);
+      return Object.assign(
+        fromCandidate(original, originalTokens, best, s.ollamaModel, "ollama", fallback),
+        extra
+      );
     }
 
-    return shape(rulesResult, {
+    return shape(rulesResult, Object.assign({
       requestedEngine: "ollama",
       fallback:
         fallback ||
         (best
           ? { code: "rules_shorter", message: "Rule-based result was already shorter." }
           : { code: "no_model_gain", message: "The model found nothing more to remove." }),
-    });
+    }, extra));
   }
 
   return { DEFAULTS, optimize };
