@@ -70,6 +70,20 @@ A model rewrite is only a candidate if it passes all of these:
 
 When a check fails the rewrite is thrown away and the reason is kept so the window can explain it.
 
+### Reviewing a rewrite that dropped a restriction
+
+Sometimes a rewrite is good but is rejected only because a restriction word ("not", "only", "must", "except") is missing. For example, "mention the lid, not the plastic cap" is a mid-sentence correction, and a model may reasonably drop it. The validator cannot tell a correction from a real rule such as "use tabs, not spaces", so by default it plays safe.
+
+In that case the router keeps the rewrite as a **suggestion**, never used automatically. The window then shows an extra button, **Review a shorter version** (in the ⚡ window: **Review the shorter version**). Clicking it shows that rewrite with a warning saying which kind of restriction is missing. You read it and choose to send or use it, or go back.
+
+A rewrite is offered for review only if **all** of these hold:
+
+- its only problem is a missing restriction (a dropped number, link, code, name, or too many new words still means it is thrown away);
+- it is shorter than what would otherwise be returned;
+- no meaning-check ("semantic check") rejected it.
+
+Statistics count a reviewed rewrite only when you actually use it, like any other.
+
 ### Choosing the result
 
 The router compares the model's valid rewrite with the rule-based result and returns the shorter. If the model result is not used, the window shows why. The reasons, in plain terms:
@@ -81,7 +95,7 @@ The router compares the model's valid rewrite with the rule-based result and ret
 | Model missing | The model name is not downloaded |
 | Timed out | The model took too long |
 | Empty response | The model returned nothing |
-| Rewrite rejected | It failed a validation check (the message names which one) |
+| Rewrite rejected | It failed a validation check (the message names which one). If it only dropped a restriction, you can review it |
 | Too short | The prompt was under 25 tokens |
 | Rules were shorter | The model's rewrite was valid but longer than the rule-based result |
 | No gain | The model could not make it shorter |
