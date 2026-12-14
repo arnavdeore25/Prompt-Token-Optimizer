@@ -56,18 +56,5 @@
     setTimeout(() => el.remove(), durationMs || 6000);
   }
 
-  // Prompts the user already ran through Optimize. The send gate skips them,
-  // so a prompt that is still over the threshold is not offered again.
-  const norm = (text) => String(text || "").trim();
-  const optimizedTexts = new Set();
-
-  function markOptimized(text) {
-    if (norm(text)) optimizedTexts.add(norm(text));
-  }
-
-  function isOptimized(text) {
-    return optimizedTexts.has(norm(text));
-  }
-
-  return { friendlyError, applySuggestion, toast, markOptimized, isOptimized };
+  return { friendlyError, applySuggestion, toast };
 });
