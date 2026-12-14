@@ -242,7 +242,11 @@
 
     // Statistics count a prompt only once it has actually been used.
     let counted = false;
+    // The send gate must not ask again about a prompt that went through
+    // Optimize, even if it is still over the threshold.
+    PTOUI.markOptimized(original);
     const markUsed = () => {
+      PTOUI.markOptimized(result.optimized);
       if (counted || !result.changed) return;
       counted = true;
       PTOSettings.recordUse(before, after);
