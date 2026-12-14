@@ -309,6 +309,7 @@
     if (!composer) return null;
     const text = PTOSites.read(composer).trim();
     if (!text) return null;
+    if (PTOUI.isOptimized(text)) return null; // already optimized by the user
     return PTORules.estimateTokens(text) >= cfg.minTokens ? text : null;
   }
 
