@@ -334,3 +334,31 @@ test("suggestion: the semantic check does not create one", async () => {
   const r = await router.optimize(LONG, { engine: "ollama", semanticCheck: true }, { fetch: fakeFetch([GOOD_REWRITE, "NO"]) });
   assert.equal("suggestion" in r, false);
 });
+
+// ------------------------------------------------------------------
+// Real case: a statistics prompt shortened by qwen2.5:3b in ChatGPT
+// (145 -> 31 estimated tokens, accepted by the validator).
+// ------------------------------------------------------------------
+
+const STATS_PROMPT =
+  "Teach me one statistical sum wherein there will be class width given, followed by frequencies. " +
+  "There will be missing frequencies in the list of frequency, either one missing frequency or two " +
+  "missing frequencies, and total frequency will be given, mean will be given. I need to find out " +
+  "what is the missing frequency. If there is one missing frequency, represent it using X. If there " +
+  "is second missing frequency, represent it using X, Y. Give me two sums, one with one missing " +
+  "frequency and second with two missing frequencies, plus solution as well for how to solve.";
+
+const STATS_REWRITE =
+  "Find missing freq in class width sum, given freq, tot freq, mean. Solve for X or X,Y. Two sums, solutions.";
+
+test("real case: validator accepts the statistics rewrite", () => {
+  assert.equal(validate(STATS_PROMPT, STATS_REWRITE).passed, true);
+});
+
+test("real case: router uses the statistics rewrite from Ollama", async () => {
+  const r = await router.optimize(STATS_PROMPT, settings, { fetch: fakeFetch([STATS_REWRITE]) });
+  assert.equal(r.engine, "ollama");
+  assert.equal(r.changed, true);
+  assert.equal(r.optimized, STATS_REWRITE);
+  assert.ok(r.optimizedTokens < r.originalTokens);
+});
